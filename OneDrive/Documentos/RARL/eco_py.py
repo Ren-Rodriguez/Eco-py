@@ -1,23 +1,34 @@
-# Crear modulo eco_pay.py
-code_eco_pay = '''
-"""Modulo de procesamiento de pagos ECO-Pay v1.0"""
+%%writefile eco_pay.py
+"""Funciones principales del microservicio de pagos ECO-Pay."""
 
-def procesar_pago(monto: float, cuenta_origen: str, codigo_validacion: str) -> dict:
-    if not codigo_validacion or codigo_validacion != "CODIGO_ECO2026":
-        raise ValueError("Error: Codigo de verificacion invalido.")
-    if not cuenta_origen or not isinstance(cuenta_origen, str):
-        raise ValueError("Error: La cuenta debe ser texto.")
-    if monto <= 0 or monto > 10000:
-        raise ValueError("Error: Monto fuera de rango permitido (1 - 10000).")
+import re
+from uuid import uuid4
+
+
+def validar_cuenta(cuenta: str) -> bool:
+    """Acepta identificadores alfanuméricos con guion; evita entradas sospechosas."""
+    if not isinstance(cuenta, str):
+        return False
+    return bool(re.fullmatch(r"[A-Za-z0-9-]{3,30}", cuenta))
+
+
+def procesar_pago(monto: float, cuenta_origen: str, cuenta_destino: str) -> dict:
+    """Valida y prepara una transacción entre dos cuentas."""
+    if isinstance(monto, bool) or not isinstance(monto, (int, float)):
+        raise ValueError("El monto debe ser numérico.")
+    if monto <= 0:
+        raise ValueError("El monto debe ser positivo.")
+    if not validar_cuenta(cuenta_origen):
+        raise ValueError("La cuenta de origen está vacía o tiene un formato inválido.")
+    if not validar_cuenta(cuenta_destino):
+        raise ValueError("La cuenta de destino está vacía o tiene un formato inválido.")
+    if cuenta_origen == cuenta_destino:
+        raise ValueError("Las cuentas de origen y destino deben ser diferentes.")
 
     return {
         "estado": "APROBADO",
-        "monto": monto,
-        "cuenta": cuenta_origen,
-        "transaccion_id": f"TXN-{len(cuenta_origen) * 1000 + int(monto)}"
+        "monto": float(monto),
+        "cuenta_origen": cuenta_origen,
+        "cuenta_destino": cuenta_destino,
+        "transaccion_id": f"TXN-{uuid4().hex[:12].upper()}",
     }
-'''
-
-with open("eco_pay.py", "w", encoding="utf-8") as f:
-    f.write(code_eco_pay)
-print("Archivo eco_pay.py creado exitosamente.")
